@@ -153,37 +153,49 @@ function render() {
   const under = $('#page-under');
   under.innerHTML = ''; under.className = 'page';
   const el = $('#page');
-  el.style.transform = ''; el.style.transition = ''; el.style.boxShadow = '';
+  el.style.transform = ''; el.style.transition = ''; el.style.boxShadow = ''; el.style.filter = '';
+  $('#flip-shade').style.opacity = '0';
+  under.style.setProperty('--under-shade', '0');
   renderInto(el, state.cur);
 }
 
 /* ---------- virar a página arrastando ---------- */
 let flipping = false, drag = null, suppressClick = false;
 function setFlip(progress, dir) {
-  const angle = dir > 0 ? -180 * progress : -180 + 180 * progress;
+  const p = Math.min(1, Math.max(0, progress));
+  const angle = dir > 0 ? -180 * p : -180 + 180 * p;
+  const bend = Math.sin(Math.PI * p); // 0 nas pontas, 1 no meio da virada
   const el = $('#page');
-  el.style.transform = `rotateY(${angle}deg)`;
-  const shade = Math.sin(Math.PI * Math.min(1, progress)) * 0.45;
-  el.style.boxShadow = `inset ${dir > 0 ? '-' : ''}60px 0 60px -30px rgba(43,26,18,${shade}), -18px 0 32px rgba(43,26,18,${shade * 0.8})`;
+  // A folha gira na lombada, entorta de leve e levanta no meio, como papel.
+  el.style.transform = `rotateY(${angle}deg) rotateZ(${-1.6 * bend * (dir > 0 ? 1 : -1)}deg) scale(${1 + 0.012 * bend})`;
+  el.style.filter = `brightness(${1 - 0.16 * bend})`;
+  el.style.boxShadow = `inset ${dir > 0 ? '-' : ''}70px 0 70px -35px rgba(43,26,18,${0.5 * bend}), ${-26 * bend}px 10px 36px rgba(43,26,18,${0.38 * bend})`;
+  // Brilho correndo pela folha e sombra caindo na página de baixo.
+  const shade = $('#flip-shade');
+  const edge = dir > 0 ? 100 - p * 100 : p * 100;
+  shade.style.opacity = String(bend);
+  shade.style.background = `linear-gradient(90deg, transparent ${Math.max(0, edge - 42)}%, rgba(255,250,235,${0.34 * bend}) ${edge}%, rgba(43,26,18,${0.30 * bend}) ${Math.min(100, edge + 16)}%, transparent ${Math.min(100, edge + 44)}%)`;
+  $('#page-under').style.setProperty('--under-shade', String(0.42 * bend));
 }
-function setupFlip(dir) {
-  const target = state.cur + dir;
+function setupFlip(dir, dest) {
+  const target = dest ?? state.cur + dir;
   if (target < 0 || target >= state.pages.length) return false;
-  if (dir > 0) { renderInto($('#page-under'), target); }
+  if (dest !== undefined) { renderInto($('#page-under'), target); }
+  else if (dir > 0) { renderInto($('#page-under'), target); }
   else { renderInto($('#page-under'), state.cur); renderInto($('#page'), target); }
   setFlip(0, dir);
   return true;
 }
-function finishFlip(dir, complete) {
+function finishFlip(dir, complete, dest) {
   flipping = true;
   const el = $('#page');
-  el.style.transition = 'transform .38s cubic-bezier(.3,.7,.3,1)';
+  el.style.transition = 'transform .42s cubic-bezier(.25,.75,.3,1)';
   setFlip(complete ? 1 : 0, dir);
   setTimeout(() => {
-    if (complete) state.cur += dir;
+    if (complete) state.cur = dest ?? state.cur + dir;
     flipping = false;
     render();
-  }, 400);
+  }, 440);
 }
 function go(delta) {
   if (flipping || !state.pages.length) return;
@@ -193,7 +205,9 @@ function go(delta) {
 const book = $('#book');
 book.addEventListener('pointerdown', (e) => {
   if (flipping || e.button > 0 || !state.pages.length) return;
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, dead: false, progress: 0, lastX: e.clientX, lastT: performance.now(), vel: 0 };
+  const rect = book.getBoundingClientRect();
+  const homeZone = state.cur > 0 && (e.clientX - rect.left) < rect.width * 0.28 && (e.clientY - rect.top) < rect.height * 0.24;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, dead: false, progress: 0, lastX: e.clientX, lastT: performance.now(), vel: 0, home: homeZone };
 });
 book.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id || drag.dead) return;
@@ -203,8 +217,8 @@ book.addEventListener('pointermove', (e) => {
   drag.lastX = e.clientX; drag.lastT = now;
   if (!drag.dir) {
     if (Math.abs(dx) < 14 || Math.abs(dx) <= Math.abs(dy)) return;
-    drag.dir = dx < 0 ? 1 : -1;
-    if (!setupFlip(drag.dir)) { drag.dead = true; return; }
+    drag.dir = drag.home ? 1 : (dx < 0 ? 1 : -1);
+    if (!setupFlip(drag.dir, drag.home ? 0 : undefined)) { drag.dead = true; return; }
     try { book.setPointerCapture(e.pointerId); } catch (err) {}
   }
   drag.progress = Math.min(1, Math.abs(dx) / (book.clientWidth * 0.85));
@@ -215,8 +229,8 @@ function endDrag(e) {
   const d = drag; drag = null;
   if (!d.dir) return;
   suppressClick = true;
-  const flick = d.dir > 0 ? d.vel < -0.45 : d.vel > 0.45;
-  finishFlip(d.dir, d.progress > 0.32 || flick);
+  const flick = d.home ? Math.abs(d.vel) > 0.45 : (d.dir > 0 ? d.vel < -0.45 : d.vel > 0.45);
+  finishFlip(d.dir, d.progress > 0.32 || flick, d.home ? 0 : undefined);
 }
 book.addEventListener('pointerup', endDrag);
 book.addEventListener('pointercancel', endDrag);
