@@ -330,23 +330,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController && !sessionStorage.getItem('sw-reloaded')) {
       sessionStorage.setItem('sw-reloaded', '1');
-      location.relet resizeTimer = null;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    if (!state.recipes.length || flipping) return;
-    const curPage = state.pages[state.cur];
-    buildPages();
-    if (curPage && curPage.r) {
-      const idx = state.pages.findIndex((p) => p.r === curPage.r && p.type === curPage.type);
-      state.cur = idx >= 0 ? idx : Math.min(state.cur, state.pages.length - 1);
-    } else {
-      state.cur = Math.min(state.cur, state.pages.length - 1);
-    }
-    render();
-  }, 250);
-});
-load();
+      location.reload();
     }
   });
 }
