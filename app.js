@@ -165,25 +165,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') go(-1);
 });
 
-/* ---------- PDF / impressão ---------- */
-$('#btn-pdf').onclick = () => {
-  const cats = Object.keys(CATS).filter((c) => state.sorted.some((r) => r.category === c));
-  $('#print-book').innerHTML =
-    `<div class="print-page print-cover"><p>RECEITAS DA CASA</p><h1>Caderno de Receitas</h1></div>
-     <div class="print-page"><h1>Índice</h1>${cats.map((c) => `<p>${esc(CATS[c])}</p>`).join('')}</div>` +
-    state.sorted.map((r) => `<div class="print-page">
-      ${r.image ? `<img src="${r.image}" alt="">` : ''}
-      <p>${esc(CATS[r.category] || '')} · ${esc(DIFF[r.difficulty] || '')} · custo ${esc(r.cost)} · ${r.totalMinutes} min · ${esc(r.servings)}</p>
-      <h1>${esc(r.title)}</h1><p>${esc(r.description)}</p>
-      <h2>Ingredientes</h2><ul>${(r.ingredients || []).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
-      <h2>Modo de preparo</h2><ol>${(r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-      ${r.tip ? `<h2>Dica</h2><p>${esc(r.tip)}</p>` : ''}
-      ${(r.variations && r.variations.length) ? `<h2>Variações</h2>${r.variations.map((v) => `<p><strong>${esc(v.name)}:</strong> ${esc(v.changes)}</p>`).join('')}` : ''}
-      ${r.classicNote ? `<h2>Clássico intocável</h2><p>${esc(r.classicNote)}</p>` : ''}
-    </div>`).join('') +
-    `<div class="print-page print-cover"><h1>Bom apetite!</h1></div>`;
-  window.print();
-};
 
 /* ---------- instalação ---------- */
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); state.deferredInstall = e; });
@@ -197,7 +178,7 @@ $('#btn-install').onclick = async () => {
   }
 };
 $('#help-close').onclick = () => { $('#help').hidden = true; };
-if (window.matchMedia('(display-mode: standalone)').matches || location.protocol === 'file:') $('#btn-install').hidden = true;
+if (window.matchMedia('(display-mode: standalone)').matches || location.protocol === 'file:') { $('#btn-install').hidden = true; document.querySelector('.toolbar').hidden = true; }
 
 /* ---------- dados + receita nova ---------- */
 const REMOTE_RECIPES = 'https://andrey-luz.github.io/recipes.json';

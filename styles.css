@@ -2,6 +2,7 @@
 :root{--red:#7a1f1f;--red2:#5d1414;--gold:#c9a24b;--paper:#fdf6e9;--ink:#3b2a1e;--muted:#8a715c}
 html,body{height:100%}
 body{font-family:Georgia,'Times New Roman',serif;background:#2b1a12;color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.toolbar[hidden]{display:none}
 .toolbar{display:flex;gap:.6rem;justify-content:center;padding:.55rem .8rem calc(.55rem + env(safe-area-inset-top,0px));flex:0 0 auto}
 .toolbar button{font:inherit;font-size:.95rem;background:transparent;color:#f3e3c2;border:1.5px solid var(--gold);border-radius:999px;padding:.45rem 1.1rem;cursor:pointer}
 .toolbar button:active{background:rgba(201,162,75,.25)}
@@ -68,16 +69,3 @@ ol.steps li::before{counter-increment:st;content:counter(st);position:absolute;l
 .help-card h2{color:var(--red);font-style:italic;margin-bottom:.8rem}
 .help-card p{margin-bottom:.8rem}
 .help-card button{font:inherit;background:var(--red);color:#fff;border:0;border-radius:999px;padding:.6rem 1.6rem;cursor:pointer}
-#print-book{display:none}
-@media print{
-  body{height:auto;overflow:visible;background:#fff}
-  .toolbar,.banner,#book,.help{display:none!important}
-  #print-book{display:block}
-  .print-page{page-break-after:always;padding:2.2rem;font-family:Georgia,serif;color:#222}
-  .print-page img{width:100%;max-height:320px;object-fit:cover;border-radius:10px}
-  .print-page h1{font-style:italic;color:#7a1f1f;margin:.6rem 0}
-  .print-page h2{color:#7a1f1f;margin:1.2rem 0 .5rem}
-  .print-page li{margin:.35rem 0 .35rem 1.4rem;line-height:1.5}
-  .print-cover{text-align:center;padding-top:30vh}
-  .print-cover h1{font-size:3rem}
-}
