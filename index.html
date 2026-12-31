@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Caderno de Receitas</title>
-<meta name="description" content="O livro de receitas da casa: folheie pelos cantinhos e ajuste as porções.">
+<meta name="description" content="O livro de receitas da casa: arraste para folhear e ajuste as porções.">
 <meta name="theme-color" content="#7a1f1f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Receitas">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <header class="toolbar">
@@ -21,10 +21,8 @@
 </header>
 <div id="banner" class="banner" hidden></div>
 <main id="book" aria-live="polite">
+  <section id="page-under" class="page"></section>
   <section id="page" class="page"></section>
-  <button id="corner-home" class="corner corner-home" type="button" aria-label="Voltar ao começo"></button>
-  <button id="corner-prev" class="corner corner-prev" type="button" aria-label="Página anterior"></button>
-  <button id="corner-next" class="corner corner-next" type="button" aria-label="Próxima página"></button>
 </main>
 <div id="help" class="help" hidden>
   <div class="help-card">
@@ -35,6 +33,6 @@
     <button id="help-close" type="button">Entendi</button>
   </div>
 </div>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

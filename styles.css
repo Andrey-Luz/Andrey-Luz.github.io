@@ -7,14 +7,13 @@ body{font-family:Georgia,'Times New Roman',serif;background:#2b1a12;color:var(--
 .toolbar button{font:inherit;font-size:.95rem;background:transparent;color:#f3e3c2;border:1.5px solid var(--gold);border-radius:999px;padding:.45rem 1.1rem;cursor:pointer}
 .toolbar button:active{background:rgba(201,162,75,.25)}
 .banner{flex:0 0 auto;text-align:center;background:var(--gold);color:#3b2a1e;font-size:.95rem;padding:.45rem .8rem}
-#book{position:relative;flex:1 1 auto;width:min(540px,100vw);margin:0 auto;min-height:0}
-.page{position:absolute;inset:0;background:var(--paper);overflow:hidden;padding:1.4rem 1.5rem 3.2rem;display:flex;flex-direction:column}
+#book{position:relative;flex:1 1 auto;width:min(540px,100vw);margin:0 auto;min-height:0;perspective:1600px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.page{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--paper);overflow:hidden;padding:1.4rem 1.5rem 3.2rem;display:flex;flex-direction:column}
 .page-num{margin-top:auto;text-align:center;color:var(--muted);font-size:.85rem;padding-top:.6rem}
-.corner{position:absolute;width:64px;height:64px;background:transparent;border:0;cursor:pointer;z-index:5;-webkit-tap-highlight-color:transparent}
-.corner-next{right:0;bottom:0;background:linear-gradient(315deg,transparent 49%,rgba(122,31,31,.28) 50%,rgba(253,246,233,.9) 100%)}
-.corner-prev{left:0;bottom:0;background:linear-gradient(45deg,transparent 49%,rgba(122,31,31,.28) 50%,rgba(253,246,233,.9) 100%)}
-.corner-home{left:0;top:0;background:linear-gradient(135deg,transparent 49%,rgba(122,31,31,.28) 50%,rgba(253,246,233,.9) 100%)}
-.corner[hidden]{display:none}
+#page-under{z-index:1}
+#page{z-index:2;transform-origin:left center;will-change:transform}
+.page img{-webkit-user-drag:none;pointer-events:none}
+.cover .hint{margin-top:2.2rem;font-size:.92rem;letter-spacing:.14em;color:rgba(247,232,200,.75);text-transform:uppercase}
 /* Capa */
 .cover{background:radial-gradient(120% 90% at 50% 0%,#8f2a2a,var(--red) 55%,var(--red2));color:#f7e8c8;text-align:center;align-items:center;justify-content:center;padding:2rem 1.6rem 3.4rem}
 .cover::before{content:"";position:absolute;inset:14px;border:2px dashed rgba(201,162,75,.75);border-radius:10px;pointer-events:none}

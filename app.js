@@ -83,16 +83,15 @@ function favMade(r) {
     <button type="button" data-toggle="fav" class="${fav ? 'on' : ''}">${fav ? '★ Favorita' : '☆ Favorita'}</button>
     <button type="button" data-toggle="made" class="${made ? 'on' : ''}">${made ? '✓ Já fiz' : 'Já fiz'}</button></div>`;
 }
-function render() {
-  const p = state.pages[state.cur];
-  const el = $('#page');
+function renderInto(el, idx) {
+  const p = state.pages[idx];
   el.className = 'page';
   let html = '';
   if (p.type === 'cover') {
     el.classList.add('cover');
     html = `<div class="checker top"></div><div class="leaf">❦ ❦ ❦</div>
       <div class="kicker">Receitas da casa</div><h1>Caderno de<br>Receitas</h1>
-      <div class="leaf">❦ ❦ ❦</div><div class="medal">🍴</div><div class="checker bottom"></div>`;
+      <div class="leaf">❦ ❦ ❦</div><div class="medal">🍴</div><div class="hint">← arraste para folhear</div><div class="checker bottom"></div>`;
   } else if (p.type === 'index') {
     const cats = Object.keys(CATS).filter((c) => state.sorted.some((r) => r.category === c));
     html = `<h2 class="page-title">Índice</h2>` + (cats.length ? cats.map((c) => {
@@ -135,11 +134,8 @@ function render() {
     el.classList.add('back');
     html = `<h2>Bom apetite!</h2><div class="medal">🍴</div>`;
   }
-  if (p.type !== 'cover' && p.type !== 'back') html += `<div class="page-num">${state.cur + 1}</div>`;
+  if (p.type !== 'cover' && p.type !== 'back') html += `<div class="page-num">${idx + 1}</div>`;
   el.innerHTML = html;
-  $('#corner-prev').hidden = state.cur === 0;
-  $('#corner-next').hidden = state.cur === state.pages.length - 1;
-  $('#corner-home').hidden = state.cur === 0;
   el.querySelectorAll('[data-goto]').forEach((b) => b.onclick = () => { state.cur = +b.dataset.goto; render(); });
   el.querySelectorAll('[data-portion]').forEach((b) => b.onclick = () => { state.portions[p.r.id] = +b.dataset.portion; render(); });
   el.querySelectorAll('[data-variation]').forEach((b) => b.onclick = () => {
@@ -153,13 +149,80 @@ function render() {
     localStorage.setItem(key, JSON.stringify(arr)); render();
   });
 }
-function go(delta) {
-  state.cur = Math.min(state.pages.length - 1, Math.max(0, state.cur + delta));
-  render();
+function render() {
+  const under = $('#page-under');
+  under.innerHTML = ''; under.className = 'page';
+  const el = $('#page');
+  el.style.transform = ''; el.style.transition = ''; el.style.boxShadow = '';
+  renderInto(el, state.cur);
 }
-$('#corner-next').onclick = () => go(1);
-$('#corner-prev').onclick = () => go(-1);
-$('#corner-home').onclick = () => { state.cur = 0; render(); };
+
+/* ---------- virar a página arrastando ---------- */
+let flipping = false, drag = null, suppressClick = false;
+function setFlip(progress, dir) {
+  const angle = dir > 0 ? -180 * progress : -180 + 180 * progress;
+  const el = $('#page');
+  el.style.transform = `rotateY(${angle}deg)`;
+  const shade = Math.sin(Math.PI * Math.min(1, progress)) * 0.45;
+  el.style.boxShadow = `inset ${dir > 0 ? '-' : ''}60px 0 60px -30px rgba(43,26,18,${shade}), -18px 0 32px rgba(43,26,18,${shade * 0.8})`;
+}
+function setupFlip(dir) {
+  const target = state.cur + dir;
+  if (target < 0 || target >= state.pages.length) return false;
+  if (dir > 0) { renderInto($('#page-under'), target); }
+  else { renderInto($('#page-under'), state.cur); renderInto($('#page'), target); }
+  setFlip(0, dir);
+  return true;
+}
+function finishFlip(dir, complete) {
+  flipping = true;
+  const el = $('#page');
+  el.style.transition = 'transform .38s cubic-bezier(.3,.7,.3,1)';
+  setFlip(complete ? 1 : 0, dir);
+  setTimeout(() => {
+    if (complete) state.cur += dir;
+    flipping = false;
+    render();
+  }, 400);
+}
+function go(delta) {
+  if (flipping || !state.pages.length) return;
+  const dir = delta > 0 ? 1 : -1;
+  if (setupFlip(dir)) requestAnimationFrame(() => finishFlip(dir, true));
+}
+const book = $('#book');
+book.addEventListener('pointerdown', (e) => {
+  if (flipping || e.button > 0 || !state.pages.length) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, dead: false, progress: 0, lastX: e.clientX, lastT: performance.now(), vel: 0 };
+});
+book.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id || drag.dead) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  const now = performance.now();
+  if (now > drag.lastT) drag.vel = (e.clientX - drag.lastX) / (now - drag.lastT);
+  drag.lastX = e.clientX; drag.lastT = now;
+  if (!drag.dir) {
+    if (Math.abs(dx) < 14 || Math.abs(dx) <= Math.abs(dy)) return;
+    drag.dir = dx < 0 ? 1 : -1;
+    if (!setupFlip(drag.dir)) { drag.dead = true; return; }
+    try { book.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  drag.progress = Math.min(1, Math.abs(dx) / (book.clientWidth * 0.85));
+  setFlip(drag.progress, drag.dir);
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (!d.dir) return;
+  suppressClick = true;
+  const flick = d.dir > 0 ? d.vel < -0.45 : d.vel > 0.45;
+  finishFlip(d.dir, d.progress > 0.32 || flick);
+}
+book.addEventListener('pointerup', endDrag);
+book.addEventListener('pointercancel', endDrag);
+book.addEventListener('click', (e) => {
+  if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); }
+}, true);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') go(1);
   if (e.key === 'ArrowLeft') go(-1);
@@ -210,5 +273,14 @@ async function load() {
   buildPages();
   render();
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !sessionStorage.getItem('sw-reloaded')) {
+      sessionStorage.setItem('sw-reloaded', '1');
+      location.reload();
+    }
+  });
+}
 load();
