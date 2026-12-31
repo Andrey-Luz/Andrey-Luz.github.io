@@ -65,7 +65,7 @@ def main() -> int:
             print(f"  - {erro}")
         return 1
 
-    arquivo.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+    arquivo.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"✓ '{nova['title']}' adicionada com id {nova['id']}.")
     print("Agora é só publicar: git add recipes.json && git commit && git push")
     return 0

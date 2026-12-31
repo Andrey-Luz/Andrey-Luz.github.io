@@ -82,8 +82,9 @@ reinstalar nada. Basta abrir o app com internet.
 | `.nojekyll`            | Diz ao GitHub Pages para servir os arquivos do jeito que estão.                                            |
 
 O código é formatado para leitura humana, com comentários em português
-separando cada parte. Só o `recipes.json` é compacto, porque é arquivo de
-dados com as imagens das receitas embutidas em base64.
+separando cada parte. O `recipes.json` também é formatado e indentado; só a linha da
+imagem de cada receita é longa, porque a foto vai embutida em base64 e o
+formato JSON não permite quebrar esse texto em várias linhas.
 
 ## Como o código funciona
 
