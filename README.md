@@ -8,6 +8,45 @@ estáticos. O GitHub Pages serve os arquivos deste repositório como um site, e
 o navegador do celular instala esse site como app, com ícone na tela inicial
 e tela cheia.
 
+## Funcionamento geral
+
+O esquema inteiro cabe numa frase: **o GitHub guarda e serve o app, o celular
+instala e lê, e receita nova entra publicando um arquivo.**
+
+```
+Receita nova / mudança no app
+        │  (publica na branch main)
+        ▼
+GitHub Pages reconstrói o site (alguns minutos)
+        │
+        ▼
+Celular com o app instalado abre com internet
+        │
+        ├─ busca a versão mais recente do app e do recipes.json
+        ├─ avisa se houver receita nova
+        └─ guarda uma cópia para abrir sem internet depois
+```
+
+Na prática:
+
+1. **Publicar é lançar.** Não existe loja nem revisão: commitar na `main`
+   deste repositório atualiza o site, e todo aparelho que instalou o app
+   pega a versão nova ao abrir. Ninguém precisa reinstalar.
+2. **As receitas são dados, não código.** Elas moram no `recipes.json`. O app
+   lê esse arquivo, monta as páginas do livro na hora e avisa quando aparece
+   receita que o aparelho ainda não tinha visto.
+3. **O livro é montado no aparelho.** Capa, índice e páginas de cada receita
+   são gerados pelo `app.js` a partir dos dados, empacotando o máximo de
+   ingredientes e passos que couber na tela de cada celular.
+4. **Folhear é arrastar.** A folha gira em 3D acompanhando o dedo; arrastar
+   do canto superior esquerdo volta para a capa.
+5. **Sem internet, continua abrindo.** O service worker guarda a última
+   cópia do app e das receitas no aparelho.
+6. **Cada celular guarda o seu.** Favoritas e “já fiz” ficam só naquele
+   aparelho, sem conta e sem sincronizar entre pessoas.
+7. **É público.** Qualquer pessoa com o link instala e lê; só quem tem
+   acesso de escrita neste repositório publica mudança para todo mundo.
+
 ## Instalar
 
 - **Android (Chrome):** abrir o link e tocar em “Instalar app”
