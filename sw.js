@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "caderno-v9";
+const CACHE = "caderno-v10";
 const SHELL = [
   "./",
   "index.html",

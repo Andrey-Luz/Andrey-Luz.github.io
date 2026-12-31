@@ -205,6 +205,32 @@ e abra http://localhost:8000/ no navegador. Abrir o `index.html` direto do
 disco também mostra o livro, mas a instalação e o service worker só
 funcionam servidos por HTTP/HTTPS.
 
+## Ferramentas em Python
+
+O app no celular é JavaScript, porque é a linguagem que o navegador executa.
+Todo o resto do projeto — conferir, adicionar receita e preparar publicação —
+é Python, na pasta `tools/`:
+
+| Ferramenta                   | Para que serve                                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `tools/validar_receitas.py`  | Confere o `recipes.json`: campos, categorias, ids únicos e as regras da casa.                   |
+| `tools/adicionar_receita.py` | Adiciona receita de um arquivo JSON, gera o id, reduz e embute a foto e valida antes de gravar. |
+| `tools/subir_versao.py`      | Sobe o número da versão do app nos três lugares certos, de uma vez.                             |
+
+Exemplos:
+
+```bash
+python3 tools/validar_receitas.py
+python3 tools/adicionar_receita.py minha-receita.json --imagem foto.jpg
+python3 tools/subir_versao.py
+```
+
+A validação também roda sozinha no GitHub Actions
+(`.github/workflows/validar.yml`) a cada publicação e proposta de mudança:
+se uma receita quebrar alguma regra ou o JavaScript tiver erro de sintaxe,
+o GitHub avisa na aba **Actions** antes de aquilo virar problema no celular
+de alguém.
+
 ## Quem pode mexer
 
 - **Colaborador** (Settings → Collaborators): publica direto na `main` e a
