@@ -225,11 +225,12 @@ python3 tools/adicionar_receita.py minha-receita.json --imagem foto.jpg
 python3 tools/subir_versao.py
 ```
 
-A validação também roda sozinha no GitHub Actions
-(`.github/workflows/validar.yml`) a cada publicação e proposta de mudança:
-se uma receita quebrar alguma regra ou o JavaScript tiver erro de sintaxe,
-o GitHub avisa na aba **Actions** antes de aquilo virar problema no celular
-de alguém.
+O arquivo de automação do GitHub Actions (`.github/workflows/validar.yml`)
+roda essa mesma validação a cada publicação e proposta de mudança: se uma
+receita quebrar alguma regra ou o JavaScript tiver erro de sintaxe, o GitHub
+avisa na aba **Actions** antes de aquilo virar problema no celular de
+alguém. Criar esse arquivo exige permissão de workflows no GitHub, então ele
+precisa ser adicionado uma vez pelo dono do repositório.
 
 ## Quem pode mexer
 
