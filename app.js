@@ -289,7 +289,12 @@ async function load() {
 }
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+  navigator.serviceWorker.register('sw.js').then((r) => {
+    r.update();
+    // Confere atualização ao voltar pro app, sem precisar reinstalar.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); });
+    window.addEventListener('focus', () => r.update());
+  }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController && !sessionStorage.getItem('sw-reloaded')) {
       sessionStorage.setItem('sw-reloaded', '1');
