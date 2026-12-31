@@ -1,39 +1,59 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Caderno de Receitas</title>
-<meta name="description" content="O livro de receitas da casa: arraste para folhear e ajuste as porções.">
-<meta name="theme-color" content="#7a1f1f">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Receitas">
-<link rel="stylesheet" href="styles.css?v=8">
-</head>
-<body>
-<header class="toolbar">
-  <button id="btn-install" type="button">↓ Instalar app</button>
-</header>
-<div id="banner" class="banner" hidden></div>
-<main id="book" aria-live="polite">
-  <section id="page-under" class="page"></section>
-  <section id="page" class="page"></section>
-  <div id="flip-shade" aria-hidden="true"></div>
-</main>
-<div id="help" class="help" hidden>
-  <div class="help-card">
-    <h2>Instalar o Caderno</h2>
-    <p><strong>Android (Chrome):</strong> toque em ⋮ no canto do navegador e depois em <strong>Instalar app</strong> (ou “Adicionar à tela inicial” → Instalar). O ícone entra na tela inicial e o livro abre em tela cheia, igual a um app.</p>
-    <p><strong>iPhone (Safari):</strong> toque em Compartilhar e depois em <strong>Adicionar à Tela de Início</strong>.</p>
-    <p>Depois de instalado, receita nova aparece sozinha quando o aparelho estiver com internet.</p>
-    <button id="help-close" type="button">Entendi</button>
-  </div>
-</div>
-<script src="app.js?v=8"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Caderno de Receitas</title>
+    <meta
+      name="description"
+      content="O livro de receitas da casa: arraste para folhear e ajuste as porções."
+    />
+    <meta name="theme-color" content="#7a1f1f" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Receitas" />
+    <link rel="stylesheet" href="styles.css?v=9" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <button id="btn-install" type="button">↓ Instalar app</button>
+    </header>
+    <div id="banner" class="banner" hidden></div>
+    <main id="book" aria-live="polite">
+      <section id="page-under" class="page"></section>
+      <section id="page" class="page"></section>
+      <div id="flip-shade" aria-hidden="true"></div>
+    </main>
+    <div id="help" class="help" hidden>
+      <div class="help-card">
+        <h2>Instalar o Caderno</h2>
+        <p>
+          <strong>Android (Chrome):</strong> toque em ⋮ no canto do navegador e
+          depois em <strong>Instalar app</strong> (ou “Adicionar à tela inicial”
+          → Instalar). O ícone entra na tela inicial e o livro abre em tela
+          cheia, igual a um app.
+        </p>
+        <p>
+          <strong>iPhone (Safari):</strong> toque em Compartilhar e depois em
+          <strong>Adicionar à Tela de Início</strong>.
+        </p>
+        <p>
+          Depois de instalado, receita nova aparece sozinha quando o aparelho
+          estiver com internet.
+        </p>
+        <button id="help-close" type="button">Entendi</button>
+      </div>
+    </div>
+    <script src="app.js?v=9"></script>
+  </body>
 </html>

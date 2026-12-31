@@ -1,1 +1,38 @@
-{"background_color":"#7a1f1f","description":"O livro de receitas da casa, para folhear pelos cantinhos.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"},{"purpose":"any","sizes":"192x192","src":"icon.svg","type":"image/svg+xml"},{"purpose":"any","sizes":"512x512","src":"icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"512x512","src":"icon-maskable.svg","type":"image/svg+xml"}],"lang":"pt-BR","name":"Caderno de Receitas","orientation":"portrait","scope":".","short_name":"Receitas","start_url":".","theme_color":"#7a1f1f"}
+{
+  "background_color": "#7a1f1f",
+  "description": "O livro de receitas da casa, para folhear pelos cantinhos.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-maskable.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Caderno de Receitas",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "Receitas",
+  "start_url": ".",
+  "theme_color": "#7a1f1f"
+}
