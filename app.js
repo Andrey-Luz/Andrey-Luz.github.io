@@ -68,7 +68,7 @@ function buildPages() {
   for (const r of sorted) {
     r._firstPage = pages.length;
     pages.push({ type: 'opening', r });
-    if ((r.variations && r.variations.length) || r.classicNote) pages.push({ type: 'variations', r });
+    if (r.classicNote && !(r.variations && r.variations.length)) pages.push({ type: 'variations', r });
     chunk(r.ingredients || [], 6).forEach((items, i) => pages.push({ type: 'ingredients', r, items, part: i }));
     const stepChunks = chunk(r.steps || [], 3);
     stepChunks.forEach((items, i) => pages.push({ type: 'steps', r, items, part: i, last: i === stepChunks.length - 1, offset: i * 3 }));
@@ -109,7 +109,10 @@ function renderInto(el, idx) {
       <span>${r.totalMinutes} min</span><span>${esc(r.servings)}</span></div>
       <div class="portions"><span class="lbl">Porção:</span>${portionOptions(r).map((o) =>
         `<button type="button" data-portion="${o.value}" class="${o.value === sel ? 'on' : ''}">${o.label}</button>`).join('')}</div>
-      ${favMade(r)}`;
+      ${favMade(r)}
+      ${(r.variations && r.variations.length) ? `<div class="var-chips"><span class="lbl">Variação:</span>${r.variations.map((v, i) =>
+        `<button type="button" class="var-btn ${(state.variations[r.id] ?? -1) === i ? 'on' : ''}" data-variation="${i}">${esc(v.name)}</button>`).join('')}</div>
+      ${(state.variations[r.id] ?? -1) >= 0 ? `<p class="var-text">${esc(r.variations[state.variations[r.id]].changes)}</p>` : ''}` : ''}`;
   } else if (p.type === 'variations') {
     const r = p.r;
     if (r.classicNote && !(r.variations && r.variations.length)) {
