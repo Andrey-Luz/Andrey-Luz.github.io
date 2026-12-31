@@ -1,26 +1,178 @@
 # Caderno de Receitas (app instalável)
 
-Livro de receitas instalável (PWA) do Andrey, hospedado no GitHub Pages:
-https://andrey-luz.github.io/
+Livro de receitas do Andrey em forma de app instalável (PWA), hospedado de
+graça no GitHub Pages: https://andrey-luz.github.io/
+
+Não tem servidor, banco de dados nem etapa de compilação: são só arquivos
+estáticos. O GitHub Pages serve os arquivos deste repositório como um site, e
+o navegador do celular instala esse site como app, com ícone na tela inicial
+e tela cheia.
 
 ## Instalar
-- **Android (Chrome):** abrir o link, tocar em “Instalar app” (ou ⋮ → Instalar app).
+
+- **Android (Chrome):** abrir o link e tocar em “Instalar app”
+  (ou menu ⋮ → Instalar app).
 - **iPhone (Safari):** Compartilhar → Adicionar à Tela de Início.
 
-## Como receita nova chega no app
-As receitas moram em `recipes.json`. O app busca esse arquivo toda vez que abre
-(com internet) e avisa quando aparece receita nova; sem internet, usa a cópia
-guardada pelo service worker.
+Quem instala recebe receita nova e atualização do app sozinho, sem
+reinstalar nada. Basta abrir o app com internet.
 
-Para adicionar uma receita: acrescentar um objeto em `recipes` no
-`recipes.json` (mesmos campos das existentes; `image` pode ser data URI
-JPEG base64 ou ficar vazio) e commitar na branch `main`. Em alguns minutos o
-GitHub Pages publica e todos os aparelhos instalados veem a receita nova na
-próxima abertura com internet — sem reinstalar nada.
+## Como usar o livro
 
-Campos: `id`, `title`, `category` (lanches-salgados, pratos-principais,
-massas, sopas-caldos, doces-sobremesas, bebidas, molhos-acompanhamentos),
-`difficulty` (facil, media, complexa), `cost` (barata, media, cara),
-`totalMinutes`, `servings`, `baseAmount`, `portionKind` (volume, pessoas ou
-unidades), `description`, `ingredients`, `steps`, `tip`, `variations`
-(lista de `{name, changes}`) ou `classicNote`, `image`.
+- **Arrastar para a esquerda:** vira para a próxima página.
+- **Arrastar para a direita:** volta uma página.
+- **Arrastar começando no canto superior esquerdo:** volta direto para a capa.
+- **Índice:** tocar numa categoria pula para a primeira receita dela.
+- **Porção:** as etiquetas (300 ml, 500 ml, 1 L / 1–8 pessoas / unidades)
+  recalculam as quantidades dos ingredientes.
+- **Variação:** as etiquetas de variação mostram como adaptar a receita.
+- **Favorita / Já fiz:** ficam guardados só naquele aparelho.
+
+## Arquivos do projeto
+
+| Arquivo                | O que é                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `index.html`           | A casca do app: capa, página atual, página de baixo e ajuda de instalação.                                 |
+| `styles.css`           | Todo o visual do livro: capa, páginas, etiquetas e a animação da folha.                                    |
+| `app.js`               | Toda a lógica: carregar receitas, montar as páginas, folhear arrastando, porções, variações e atualização. |
+| `recipes.json`         | Os dados: a lista de receitas que o app lê ao abrir.                                                       |
+| `manifest.webmanifest` | A “identidade” do app instalável: nome, ícone, tela cheia e cor do tema.                                   |
+| `sw.js`                | O service worker: guarda uma cópia do app para abrir sem internet e confere atualização.                   |
+| `icon.svg`             | Ícone do app.                                                                                              |
+| `icon-maskable.svg`    | Ícone adaptável (recorte redondo/quadrado do Android).                                                     |
+| `.nojekyll`            | Diz ao GitHub Pages para servir os arquivos do jeito que estão.                                            |
+
+O código é formatado para leitura humana, com comentários em português
+separando cada parte. Só o `recipes.json` é compacto, porque é arquivo de
+dados com as imagens das receitas embutidas em base64.
+
+## Como o código funciona
+
+### 1. Carregamento (`load()` no `app.js`)
+
+Ao abrir, o app busca o `recipes.json` no endereço publicado. Se estiver sem
+internet, usa a cópia guardada no aparelho pelo service worker. Ele compara
+os ids das receitas com os que já tinha visto e, se houver receita nova,
+mostra um aviso no topo.
+
+### 2. Montagem das páginas (`buildPages()`)
+
+O livro é uma lista de páginas gerada a partir das receitas, nesta ordem:
+
+1. capa;
+2. índice por categoria;
+3. para cada receita: abertura (imagem, porções, variações), ingredientes e
+   modo de preparo;
+4. contracapa.
+
+Ingredientes e passos são **empacotados pelo espaço real da tela**: o código
+mede quanto cada item ocupa (`fitsOnPage()`) e coloca o máximo que couber em
+cada página, em vez de usar uma quantidade fixa. Se a tela mudar de tamanho,
+as páginas são remontadas mantendo a receita atual.
+
+### 3. Desenho da página (`renderInto()` / `render()`)
+
+Cada página é desenhada como HTML dentro da folha. Existem duas folhas
+sobrepostas: a de baixo (`#page-under`), que mostra a página de destino, e a
+de cima (`#page`), que é a folha que gira durante a virada.
+
+### 4. Folhear arrastando
+
+Os eventos de ponteiro (`pointerdown`, `pointermove`, `pointerup`) acompanham
+o dedo. A folha gira em 3D a partir da lombada (`rotateY`), entorta de leve,
+escurece no meio da virada, um brilho corre pela dobra (`#flip-shade`) e a
+sombra cai na página de baixo — a ideia é parecer uma folha de papel.
+
+- Arrastar até cerca de um terço da tela, ou dar um empurrão rápido,
+  completa a virada.
+- Arrastar pouco e soltar faz a folha voltar para o lugar.
+- Começar o arrastar no canto superior esquerdo volta para a capa.
+- As setas do teclado também folheiam, para testar no computador.
+
+### 5. Porções e variações
+
+Cada receita tem um rendimento base (`baseAmount`). Ao trocar a porção, o
+código calcula o fator (porção escolhida ÷ rendimento base) e reescreve a
+primeira quantidade de cada ingrediente, entendendo frações como `1/2` e
+`1 e 1/2` e intervalos como `2 a 3`.
+
+As variações aparecem como etiquetas na abertura da receita. Receita sem
+variação, mas perfeita do jeito original, pode ter `classicNote`, que ganha
+uma página com o selo “Clássico intocável”.
+
+### 6. Atualização automática (`sw.js`)
+
+O service worker usa a estratégia **rede primeiro**: ao abrir com internet, o
+app busca os arquivos mais recentes e guarda uma cópia; sem internet, abre a
+cópia guardada. O app também confere atualização ao abrir e ao voltar para
+ele, e se recarrega sozinho uma vez quando uma versão nova assume. É por isso
+que publicar neste repositório atualiza todos os celulares que instalaram,
+sem ninguém reinstalar.
+
+> Ao publicar uma mudança no app, aumente o número da versão em três
+> lugares, para nenhum aparelho ficar preso numa cópia antiga:
+> `styles.css?v=N` e `app.js?v=N` no `index.html`, e `caderno-vN` no `sw.js`.
+
+## Como adicionar uma receita
+
+Acrescente um objeto à lista `recipes` do `recipes.json`, seguindo os campos
+das receitas existentes, e publique na branch `main`. Em alguns minutos o
+GitHub Pages atualiza o site e a receita aparece sozinha nos aparelhos
+instalados, na próxima abertura com internet.
+
+Campos de cada receita:
+
+| Campo          | Significado                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | Número único da receita.                                                                                                      |
+| `title`        | Nome da receita.                                                                                                              |
+| `category`     | `lanches-salgados`, `pratos-principais`, `massas`, `sopas-caldos`, `doces-sobremesas`, `bebidas` ou `molhos-acompanhamentos`. |
+| `difficulty`   | `facil`, `media` ou `complexa`.                                                                                               |
+| `cost`         | `barata`, `media` ou `cara`.                                                                                                  |
+| `totalMinutes` | Tempo total em minutos.                                                                                                       |
+| `servings`     | Rendimento em texto, ex.: “cerca de 500 ml” ou “4 pessoas”.                                                                   |
+| `baseAmount`   | Rendimento base em número, usado no cálculo das porções.                                                                      |
+| `portionKind`  | `volume` (ml), `pessoas` ou `unidades`.                                                                                       |
+| `description`  | Descrição curta da receita.                                                                                                   |
+| `ingredients`  | Lista de ingredientes, cada um com quantidade e unidade claras.                                                               |
+| `steps`        | Lista com o modo de preparo, um passo por item.                                                                               |
+| `tip`          | Dica prática (pode ficar vazio).                                                                                              |
+| `variations`   | Lista de `{ "name": ..., "changes": ... }` (pode ficar vazia).                                                                |
+| `classicNote`  | Texto do selo “Clássico intocável”, quando não há variações.                                                                  |
+| `image`        | Imagem em data URI JPEG base64, ou vazio.                                                                                     |
+
+Regras da casa: nada de azeitona, e tomate só cozido/desmanchado em molho —
+nunca cru em pedaços grandes.
+
+## Como modificar o app
+
+1. Edite `index.html`, `styles.css` ou `app.js`.
+2. Aumente o número da versão (`?v=N` no `index.html` e `caderno-vN` no
+   `sw.js`), como explicado acima.
+3. Publique na branch `main`.
+
+O GitHub Pages reconstrói o site em alguns minutos (dá para acompanhar na
+aba **Actions**, em “pages build and deployment”) e os aparelhos instalados
+pegam a versão nova ao abrir.
+
+Para testar no computador antes de publicar, sirva a pasta com qualquer
+servidor estático, por exemplo:
+
+```bash
+python3 -m http.server 8000
+```
+
+e abra http://localhost:8000/ no navegador. Abrir o `index.html` direto do
+disco também mostra o livro, mas a instalação e o service worker só
+funcionam servidos por HTTP/HTTPS.
+
+## Quem pode mexer
+
+- **Colaborador** (Settings → Collaborators): publica direto na `main` e a
+  mudança sobe para todo mundo que instalou. Só para quem é de confiança.
+- **Fork + pull request:** a pessoa mexe numa cópia dela e propõe a mudança;
+  ela só entra no app depois de aprovada.
+
+O repositório é público: qualquer pessoa com o link vê o código, lê as
+receitas e instala o app. Por isso, nenhuma senha, chave ou dado privado
+deve entrar nestes arquivos.
