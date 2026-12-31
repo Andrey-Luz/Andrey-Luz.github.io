@@ -58,6 +58,32 @@ function factorOf(r) {
 
 /* ---------- páginas do livro ---------- */
 function chunk(arr, size) { const out = []; for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size)); return out.length ? out : [[]]; }
+
+/* Empacota o máximo de itens que couber na altura real da tela. */
+function fitsOnPage(html) {
+  const book = $('#book');
+  const probe = document.createElement('section');
+  probe.className = 'page';
+  probe.style.cssText = `visibility:hidden;z-index:-1;width:${book.clientWidth}px;height:${book.clientHeight}px`;
+  probe.innerHTML = html + '<div class="page-num">0</div>';
+  book.appendChild(probe);
+  const fits = probe.scrollHeight <= probe.clientHeight + 2;
+  probe.remove();
+  return fits;
+}
+function packItems(items, makeHtml) {
+  const groups = [];
+  let cur = [], start = 0;
+  items.forEach((item, i) => {
+    if (cur.length && !fitsOnPage(makeHtml([...cur, item], start))) {
+      groups.push({ items: cur, start });
+      cur = []; start = i;
+    }
+    cur.push(item);
+  });
+  if (cur.length || !groups.length) groups.push({ items: cur, start });
+  return groups;
+}
 function buildPages() {
   const pages = [{ type: 'cover' }, { type: 'index' }];
   const sorted = [...state.recipes].sort((a, b) => {
@@ -69,9 +95,12 @@ function buildPages() {
     r._firstPage = pages.length;
     pages.push({ type: 'opening', r });
     if (r.classicNote && !(r.variations && r.variations.length)) pages.push({ type: 'variations', r });
-    chunk(r.ingredients || [], 6).forEach((items, i) => pages.push({ type: 'ingredients', r, items, part: i }));
-    const stepChunks = chunk(r.steps || [], 3);
-    stepChunks.forEach((items, i) => pages.push({ type: 'steps', r, items, part: i, last: i === stepChunks.length - 1, offset: i * 3 }));
+    packItems(r.ingredients || [], (items, start) =>
+      `<h3 class="sec">Ingredientes</h3><p class="cont">${esc(r.title)}${start ? ' (continuação)' : ''}</p><ul class="ings">${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`)
+      .forEach((g, i) => pages.push({ type: 'ingredients', r, items: g.items, part: i }));
+    const stepGroups = packItems(r.steps || [], (items, start) =>
+      `<h3 class="sec">Modo de preparo</h3><p class="cont">${esc(r.title)}${start ? ' (continuação)' : ''}</p><ol class="steps" style="counter-reset:st ${start}">${items.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`);
+    stepGroups.forEach((g, i) => pages.push({ type: 'steps', r, items: g.items, part: i, last: i === stepGroups.length - 1, offset: g.start }));
   }
   pages.push({ type: 'back' });
   state.pages = pages;
@@ -301,8 +330,40 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController && !sessionStorage.getItem('sw-reloaded')) {
       sessionStorage.setItem('sw-reloaded', '1');
-      location.reload();
+      location.relet resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!state.recipes.length || flipping) return;
+    const curPage = state.pages[state.cur];
+    buildPages();
+    if (curPage && curPage.r) {
+      const idx = state.pages.findIndex((p) => p.r === curPage.r && p.type === curPage.type);
+      state.cur = idx >= 0 ? idx : Math.min(state.cur, state.pages.length - 1);
+    } else {
+      state.cur = Math.min(state.cur, state.pages.length - 1);
+    }
+    render();
+  }, 250);
+});
+load();
     }
   });
 }
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!state.recipes.length || flipping) return;
+    const curPage = state.pages[state.cur];
+    buildPages();
+    if (curPage && curPage.r) {
+      const idx = state.pages.findIndex((p) => p.r === curPage.r && p.type === curPage.type);
+      state.cur = idx >= 0 ? idx : Math.min(state.cur, state.pages.length - 1);
+    } else {
+      state.cur = Math.min(state.cur, state.pages.length - 1);
+    }
+    render();
+  }, 250);
+});
 load();
