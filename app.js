@@ -60,32 +60,65 @@ function fmtAmount(v) {
 }
 function scaleIngredient(text, factor) {
   if (factor === 1) return text;
-  const re =
-    /(\d+\s+e\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)(\s+a\s+)(\d+\s+e\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)/;
-  let m = text.match(re);
-  if (m && m.index < 30) {
-    const a = parseAmount(m[1]),
-      b = parseAmount(m[3]);
-    if (a !== null && b !== null)
-      return (
-        text.slice(0, m.index) +
-        fmtAmount(a * factor) +
-        m[2] +
-        fmtAmount(b * factor) +
-        text.slice(m.index + m[0].length)
-      );
+  // Escala todas as quantidades da linha, menos temperatura e porcentagem.
+  return text.replace(
+    /(\d+\s+e\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)(\s+a\s+)(\d+\s+e\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)|(\d+\s+e\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)/g,
+    (m, a1, sep, b1, single, offset, whole) => {
+      const after = whole.slice(offset + m.length, offset + m.length + 4);
+      if (/^\s*(°|%)/.test(after)) return m;
+      if (single !== undefined) {
+        const v = parseAmount(single);
+        return v === null ? m : fmtAmount(v * factor);
+      }
+      const va = parseAmount(a1),
+        vb = parseAmount(b1);
+      return va === null || vb === null
+        ? m
+        : fmtAmount(va * factor) + sep + fmtAmount(vb * factor);
+    },
+  );
+}
+/* Quantidades citadas no preparo acompanham a porção (tempo e temperatura, não). */
+function scaleStep(text, factor) {
+  if (factor === 1) return text;
+  return text.replace(
+    /(\d+\s+e\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)(\s*(?:ml|litros?|kg|g|xícaras?|colheres?|fatias?|unidades?|ovos?|dentes?|latas?|medidas?|bolinhas?)\b)/g,
+    (m, amount, unit) => {
+      const v = parseAmount(amount);
+      return v === null ? m : fmtAmount(v * factor) + unit;
+    },
+  );
+}
+/* Receita efetiva: variação escolhida muda ingredientes e preparo de verdade. */
+function effectiveRecipe(r) {
+  const sel = state.variations[r.id] ?? -1;
+  const v = sel >= 0 ? r.variations[sel] : null;
+  if (!v) return { ingredients: r.ingredients || [], steps: r.steps || [] };
+  let ingredients = [...(r.ingredients || [])];
+  for (const term of v.removeIngredients || [])
+    ingredients = ingredients.filter(
+      (i) => !i.toLowerCase().includes(term.toLowerCase()),
+    );
+  for (const [match, replacement] of v.replaceIngredients || [])
+    ingredients = ingredients.map((i) => (i === match ? replacement : i));
+  ingredients.push(...(v.addIngredients || []));
+  let steps = [...(r.steps || [])];
+  for (const term of v.removeSteps || [])
+    steps = steps.filter((s) => !s.toLowerCase().includes(term.toLowerCase()));
+  for (const [match, replacement] of v.replaceSteps || [])
+    steps = steps.map((s) => (s.includes(match) ? replacement : s));
+  // Passos extras da variação entram logo antes do passo final de servir/fechar,
+  // ou no começo quando são preparo prévio ("Antes de montar...").
+  for (const extra of v.addSteps || []) {
+    if (/^antes/i.test(extra)) steps.unshift(extra);
+    else steps.splice(Math.max(0, steps.length - 1), 0, extra);
   }
-  m = text.match(/(\d+\s+e\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)/);
-  if (m && m.index < 30) {
-    const a = parseAmount(m[1]);
-    if (a !== null)
-      return (
-        text.slice(0, m.index) +
-        fmtAmount(a * factor) +
-        text.slice(m.index + m[0].length)
-      );
-  }
-  return text;
+  return { ingredients, steps };
+}
+function portionNote(r) {
+  const f = factorOf(r);
+  if (f === 1 || !r.portionNotes) return "";
+  return f < 1 ? r.portionNotes.smaller || "" : r.portionNotes.larger || "";
 }
 function portionOptions(r) {
   if (r.portionKind === "volume")
@@ -153,14 +186,14 @@ function buildPages() {
     if (r.classicNote && !(r.variations && r.variations.length))
       pages.push({ type: "variations", r });
     packItems(
-      r.ingredients || [],
+      effectiveRecipe(r).ingredients,
       (items, start) =>
         `<h3 class="sec">Ingredientes</h3><p class="cont">${esc(r.title)}${start ? " (continuação)" : ""}</p><ul class="ings">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`,
     ).forEach((g, i) =>
       pages.push({ type: "ingredients", r, items: g.items, part: i }),
     );
     const stepGroups = packItems(
-      r.steps || [],
+      effectiveRecipe(r).steps,
       (items, start) =>
         `<h3 class="sec">Modo de preparo</h3><p class="cont">${esc(r.title)}${start ? " (continuação)" : ""}</p><ol class="steps" style="counter-reset:st ${start}">${items.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`,
     );
@@ -224,6 +257,7 @@ function renderInto(el, idx) {
             `<button type="button" data-portion="${o.value}" class="${o.value === sel ? "on" : ""}">${o.label}</button>`,
         )
         .join("")}</div>
+      ${portionNote(r) ? `<p class="var-text">${esc(portionNote(r))}</p>` : ""}
       ${favMade(r)}
       ${
         r.variations && r.variations.length
@@ -263,7 +297,7 @@ function renderInto(el, idx) {
   } else if (p.type === "steps") {
     const r = p.r;
     html = `<h3 class="sec">Modo de preparo</h3><p class="cont">${esc(r.title)}${p.part ? " (continuação)" : ""}</p>
-      <ol class="steps" style="counter-reset:st ${p.offset}">${p.items.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+      <ol class="steps" style="counter-reset:st ${p.offset}">${p.items.map((s) => `<li>${esc(scaleStep(s, factorOf(r)))}</li>`).join("")}</ol>
       ${p.last && r.tip ? `<div class="tip"><strong>Dica:</strong> ${esc(r.tip)}</div>` : ""}`;
   } else if (p.type === "back") {
     el.classList.add("back");
@@ -283,7 +317,7 @@ function renderInto(el, idx) {
     (b) =>
       (b.onclick = () => {
         state.portions[p.r.id] = +b.dataset.portion;
-        render();
+        rebuildKeepingPlace();
       }),
   );
   el.querySelectorAll("[data-variation]").forEach(
@@ -291,7 +325,7 @@ function renderInto(el, idx) {
       (b.onclick = () => {
         const i = +b.dataset.variation;
         state.variations[p.r.id] = state.variations[p.r.id] === i ? -1 : i;
-        render();
+        rebuildKeepingPlace();
       }),
   );
   el.querySelectorAll("[data-toggle]").forEach(
@@ -306,6 +340,17 @@ function renderInto(el, idx) {
         render();
       }),
   );
+}
+function rebuildKeepingPlace() {
+  const curPage = state.pages[state.cur];
+  buildPages();
+  if (curPage && curPage.r) {
+    const idx = state.pages.findIndex(
+      (p) => p.r === curPage.r && p.type === curPage.type,
+    );
+    state.cur = idx >= 0 ? idx : Math.min(state.cur, state.pages.length - 1);
+  }
+  render();
 }
 function render() {
   const under = $("#page-under");
